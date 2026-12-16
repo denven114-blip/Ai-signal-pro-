@@ -1,0 +1,12 @@
+{
+  "name": "ai-signal-pro-backend",
+  "version": "1.0.0",
+  "description": "Optional secure market-data API proxy for AI Signal Pro so commercial market API keys stay strictly on the server.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0"
+  }
+}

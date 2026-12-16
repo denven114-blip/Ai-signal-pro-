@@ -1,0 +1,118 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile, subscription tier, role, and daily quota counters.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "owner"] },
+        "tier": { "type": "string", "enum": ["FREE", "PREMIUM"] },
+        "blocked": { "type": "boolean" },
+        "dailySignalsUsed": { "type": "integer" },
+        "lastSignalDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client sends FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client sends FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "email", "role", "tier", "blocked", "dailySignalsUsed", "lastSignalDate", "createdAt", "updatedAt"]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Owner-controlled global app branding, theme, feature flags, market API, and AI settings.",
+      "type": "object",
+      "properties": {
+        "appName": { "type": "string" },
+        "tagline": { "type": "string" },
+        "logoStyle": { "type": "string", "enum": ["PULSE_CANDLE", "QUANT_HEX", "RADAR_GRID"] },
+        "accentColorHex": { "type": "string" },
+        "compactChartMode": { "type": "boolean" },
+        "showRiskBanner": { "type": "boolean" },
+        "liveMarketEnabled": { "type": "boolean" },
+        "aiPredictionEnabled": { "type": "boolean" },
+        "screenAnalyzerEnabled": { "type": "boolean" },
+        "screenCaptureEnabled": { "type": "boolean" },
+        "accuracyTrackingEnabled": { "type": "boolean" },
+        "cryptoProvider": { "type": "string", "enum": ["BINANCE_WITH_KRAKEN_FALLBACK", "KRAKEN", "CUSTOM_PROXY"] },
+        "forexProvider": { "type": "string", "enum": ["YAHOO_FINANCE", "CUSTOM_PROXY"] },
+        "backendProxyUrl": { "type": "string" },
+        "refreshIntervalSec": { "type": "integer" },
+        "primaryAiModel": { "type": "string", "enum": ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"] },
+        "fallbackAiModel": { "type": "string" },
+        "thinkingLevel": { "type": "string", "enum": ["LOW", "MEDIUM", "MINIMAL"] },
+        "minConfidenceThreshold": { "type": "integer" },
+        "enabledTimeframes": { "type": "array" },
+        "freeDailySignalLimit": { "type": "integer" },
+        "premiumRequiredForVision": { "type": "boolean" },
+        "shareUrl": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client sends FieldValue.serverTimestamp()" }
+      },
+      "required": ["appName", "tagline", "logoStyle", "accentColorHex", "compactChartMode", "showRiskBanner", "liveMarketEnabled", "aiPredictionEnabled", "screenAnalyzerEnabled", "screenCaptureEnabled", "accuracyTrackingEnabled", "cryptoProvider", "forexProvider", "backendProxyUrl", "refreshIntervalSec", "primaryAiModel", "fallbackAiModel", "thinkingLevel", "minConfidenceThreshold", "enabledTimeframes", "freeDailySignalLimit", "premiumRequiredForVision", "shareUrl", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Owner-managed broadcast announcements displayed in the trading dashboard.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "severity": { "type": "string", "enum": ["INFO", "WARNING", "ALERT"] },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "message", "severity", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "PredictionRecord": {
+      "title": "PredictionRecord",
+      "description": "Recorded AI next-candle or vision analysis prediction with verified outcome tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "symbol": { "type": "string" },
+        "timeframe": { "type": "string" },
+        "sourceType": { "type": "string", "enum": ["LIVE_MARKET", "SCREENSHOT_VISION", "SCREEN_CAPTURE_VISION"] },
+        "direction": { "type": "string", "enum": ["UP", "DOWN", "WAIT"] },
+        "probability": { "type": "integer" },
+        "confidence": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "entryPrice": { "type": "number" },
+        "reasons": { "type": "array" },
+        "riskWarning": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "COMPLETED", "VISION_ONLY"] },
+        "actualOutcome": { "type": "string", "enum": ["PENDING", "UP", "DOWN", "FLAT", "N/A"] },
+        "actualClosePrice": { "type": "number" },
+        "outcomeCorrect": { "type": "boolean" },
+        "targetCloseTimeEpochMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userEmail", "symbol", "timeframe", "sourceType", "direction", "probability", "confidence", "entryPrice", "reasons", "riskWarning", "status", "actualOutcome", "actualClosePrice", "outcomeCorrect", "targetCloseTimeEpochMs", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user profiles isolated by UID; owner can manage all users."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Trusted owner/admin registry documents."
+    },
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Global application configuration controlled by the owner."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "System announcements created and managed by the owner."
+    },
+    "/predictions/{predictionId}": {
+      "schema": { "$ref": "#/entities/PredictionRecord" },
+      "description": "Prediction history and outcome accuracy records."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "AI Signal Pro",
+  "description": "AI-powered Forex and Crypto market analyzer with live candlestick telemetry, technical indicators, next-candle probability signals, chart vision analysis, accuracy tracking, and Super Admin controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

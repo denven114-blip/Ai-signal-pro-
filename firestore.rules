@@ -1,0 +1,202 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'usareelusareel@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.role in ['user', 'owner'] &&
+             data.tier in ['FREE', 'PREMIUM'] &&
+             data.blocked is bool &&
+             data.dailySignalsUsed is int && data.dailySignalsUsed >= 0 && data.dailySignalsUsed <= 100000 &&
+             data.lastSignalDate is string && data.lastSignalDate.size() <= 20 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAppConfig(data) {
+      return data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 40 &&
+             data.tagline is string && data.tagline.size() <= 80 &&
+             data.logoStyle in ['PULSE_CANDLE', 'QUANT_HEX', 'RADAR_GRID'] &&
+             data.accentColorHex is string && data.accentColorHex.size() == 7 && data.accentColorHex.matches('^#[0-9A-Fa-f]{6}$') &&
+             data.compactChartMode is bool &&
+             data.showRiskBanner is bool &&
+             data.liveMarketEnabled is bool &&
+             data.aiPredictionEnabled is bool &&
+             data.screenAnalyzerEnabled is bool &&
+             data.screenCaptureEnabled is bool &&
+             data.accuracyTrackingEnabled is bool &&
+             data.cryptoProvider in ['BINANCE_WITH_KRAKEN_FALLBACK', 'KRAKEN', 'CUSTOM_PROXY'] &&
+             data.forexProvider in ['YAHOO_FINANCE', 'CUSTOM_PROXY'] &&
+             data.backendProxyUrl is string && data.backendProxyUrl.size() <= 300 &&
+             data.refreshIntervalSec is int && data.refreshIntervalSec >= 5 && data.refreshIntervalSec <= 300 &&
+             data.primaryAiModel in ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'] &&
+             data.fallbackAiModel is string && data.fallbackAiModel.size() >= 1 && data.fallbackAiModel.size() <= 60 &&
+             data.thinkingLevel in ['LOW', 'MEDIUM', 'MINIMAL'] &&
+             data.minConfidenceThreshold is int && data.minConfidenceThreshold >= 40 && data.minConfidenceThreshold <= 90 &&
+             data.enabledTimeframes is list && data.enabledTimeframes.size() >= 1 && data.enabledTimeframes.size() <= 4 &&
+             data.enabledTimeframes[0] is string &&
+             data.freeDailySignalLimit is int && data.freeDailySignalLimit >= 1 && data.freeDailySignalLimit <= 500 &&
+             data.premiumRequiredForVision is bool &&
+             data.shareUrl is string && data.shareUrl.size() <= 300 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 400 &&
+             data.severity in ['INFO', 'WARNING', 'ALERT'] &&
+             data.active is bool &&
+             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPrediction(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userEmail is string && data.userEmail.size() <= 120 &&
+             data.symbol is string && data.symbol.size() >= 1 && data.symbol.size() <= 32 &&
+             data.timeframe is string && data.timeframe.size() >= 1 && data.timeframe.size() <= 16 &&
+             data.sourceType in ['LIVE_MARKET', 'SCREENSHOT_VISION', 'SCREEN_CAPTURE_VISION'] &&
+             data.direction in ['UP', 'DOWN', 'WAIT'] &&
+             data.probability is int && data.probability >= 0 && data.probability <= 100 &&
+             data.confidence in ['LOW', 'MEDIUM', 'HIGH'] &&
+             data.entryPrice is number && data.entryPrice >= 0 &&
+             data.reasons is list && data.reasons.size() <= 10 &&
+             (data.reasons.size() == 0 || data.reasons[0] is string) &&
+             data.riskWarning is string && data.riskWarning.size() >= 1 && data.riskWarning.size() <= 400 &&
+             data.status in ['PENDING', 'COMPLETED', 'VISION_ONLY'] &&
+             data.actualOutcome in ['PENDING', 'UP', 'DOWN', 'FLAT', 'N/A'] &&
+             data.actualClosePrice is number && data.actualClosePrice >= 0 &&
+             data.outcomeCorrect is bool &&
+             data.targetCloseTimeEpochMs is int && data.targetCloseTimeEpochMs >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /admins/{adminUid} {
+      allow get, list: if isOwner();
+      allow create, update, delete: if isOwner() && isValidId(adminUid);
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isOwner());
+      allow list: if isOwner();
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'role', 'tier', 'blocked', 'dailySignalsUsed', 'lastSignalDate', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'role', 'tier', 'blocked', 'dailySignalsUsed', 'lastSignalDate', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming()) &&
+                       (isOwner() || (incoming().role == 'user' && incoming().tier == 'FREE' && incoming().blocked == false));
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         isOwner() ||
+                         (
+                           request.auth.uid == userId &&
+                           incoming().role == existing().role &&
+                           incoming().tier == existing().tier &&
+                           incoming().blocked == existing().blocked &&
+                           incoming().email == existing().email &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'dailySignalsUsed', 'lastSignalDate', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isOwner() && isValidId(userId);
+    }
+
+    match /app_config/{configId} {
+      allow get, list: if isSignedIn();
+      allow create: if isOwner() && isValidId(configId) && isValidAppConfig(incoming());
+      allow update: if isOwner() && isValidId(configId) && isValidAppConfig(incoming());
+      allow delete: if isOwner() && isValidId(configId);
+    }
+
+    match /announcements/{announcementId} {
+      allow get, list: if isSignedIn();
+      allow create: if isOwner() &&
+                       isValidId(announcementId) &&
+                       incoming().keys().hasAll(['title', 'message', 'severity', 'active', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'message', 'severity', 'active', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       isValidAnnouncement(incoming());
+      allow update: if isOwner() &&
+                       isValidId(announcementId) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().createdBy == existing().createdBy &&
+                       isValidAnnouncement(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'message', 'severity', 'active', 'updatedAt']);
+      allow delete: if isOwner() && isValidId(announcementId);
+    }
+
+    match /predictions/{predictionId} {
+      allow get: if isSignedIn() && isValidId(predictionId) && (existing().userId == request.auth.uid || isOwner());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isOwner());
+
+      allow create: if isSignedIn() &&
+                       isValidId(predictionId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status in ['PENDING', 'VISION_ONLY'] &&
+                       incoming().keys().hasAll(['userId', 'userEmail', 'symbol', 'timeframe', 'sourceType', 'direction', 'probability', 'confidence', 'entryPrice', 'reasons', 'riskWarning', 'status', 'actualOutcome', 'actualClosePrice', 'outcomeCorrect', 'targetCloseTimeEpochMs', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'userEmail', 'symbol', 'timeframe', 'sourceType', 'direction', 'probability', 'confidence', 'entryPrice', 'reasons', 'riskWarning', 'status', 'actualOutcome', 'actualClosePrice', 'outcomeCorrect', 'targetCloseTimeEpochMs', 'createdAt', 'updatedAt']) &&
+                       isValidPrediction(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(predictionId) &&
+                       isValidPrediction(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         isOwner() ||
+                         (
+                           existing().userId == request.auth.uid &&
+                           existing().status == 'PENDING' &&
+                           incoming().status == 'COMPLETED' &&
+                           incoming().direction == existing().direction &&
+                           incoming().symbol == existing().symbol &&
+                           incoming().timeframe == existing().timeframe &&
+                           incoming().entryPrice == existing().entryPrice &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'actualOutcome', 'actualClosePrice', 'outcomeCorrect', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isOwner() && isValidId(predictionId);
+    }
+  }
+}
